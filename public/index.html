@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KoinCLICK — Budget Manager</title>
+  <meta name="description" content="KoinCLICK — a clean personal budget manager." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪙</text></svg>" />
+  <link rel="stylesheet" href="/css/styles.css?v=3" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="/js/sb.js"></script>
+  <script src="/js/i18n.js?v=3" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="/js/app.js?v=3" defer></script>
+</head>
+<body>
+  <div id="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-logo">🪙</span>
+        <div>
+          <h1>Koin<span>CLICK</span></h1>
+          <p class="brand-sub" data-i18n="tagline">Budget Manager</p>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard"><span>📊</span> <span data-i18n="nav.dashboard">Dashboard</span></button>
+        <button class="nav-item" data-view="transactions"><span>💸</span> <span data-i18n="nav.transactions">Transactions</span></button>
+        <button class="nav-item" data-view="budgets"><span>🎯</span> <span data-i18n="nav.budgets">Budgets</span></button>
+        <button class="nav-item" data-view="categories"><span>🏷️</span> <span data-i18n="nav.categories">Categories</span></button>
+        <button class="nav-item" data-view="settings"><span>⚙️</span> <span data-i18n="nav.settings">Settings</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="addBtn" class="btn btn-primary btn-block" data-i18n="action.addTransaction">+ Add transaction</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <h2 id="viewTitle" data-i18n="nav.dashboard">Dashboard</h2>
+        <div class="topbar-controls">
+          <label class="month-picker">
+            <span data-i18n="label.month">Month</span>
+            <input type="month" id="monthFilter" />
+          </label>
+          <select class="lang-select" id="langSelect" aria-label="Language"></select>
+          <div class="account">
+            <span class="account-email" id="accountEmail">…</span>
+            <button class="btn btn-ghost" id="logoutBtn" data-i18n="action.logout">Log out</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="views">
+        <!-- DASHBOARD -->
+        <section class="view active" data-view="dashboard">
+          <div class="cards">
+            <div class="card stat">
+              <span class="stat-label" data-i18n="stat.balance">Balance (all time)</span>
+              <span class="stat-value" id="statBalance">—</span>
+            </div>
+            <div class="card stat income">
+              <span class="stat-label" data-i18n="stat.income">Income</span>
+              <span class="stat-value" id="statIncome">—</span>
+            </div>
+            <div class="card stat expense">
+              <span class="stat-label" data-i18n="stat.expenses">Expenses</span>
+              <span class="stat-value" id="statExpense">—</span>
+            </div>
+            <div class="card stat">
+              <span class="stat-label" data-i18n="stat.net">Net this month</span>
+              <span class="stat-value" id="statNet">—</span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3 data-i18n="card.spending">Spending by category</h3>
+              <div class="chart-wrap"><canvas id="categoryChart"></canvas></div>
+            </div>
+            <div class="card">
+              <h3 data-i18n="card.trend">Income vs Expense (6 months)</h3>
+              <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 data-i18n="card.recent">Recent transactions</h3>
+              <button class="btn btn-ghost" data-goto="transactions" data-i18n="action.viewAll">View all →</button>
+            </div>
+            <div id="recentList" class="txn-list"></div>
+          </div>
+        </section>
+
+        <!-- TRANSACTIONS -->
+        <section class="view" data-view="transactions">
+          <div class="card">
+            <div class="card-head">
+              <h3 data-i18n="card.allTransactions">All transactions</h3>
+              <div class="filters">
+                <select id="filterType">
+                  <option value="" data-i18n="filter.allTypes">All types</option>
+                  <option value="income" data-i18n="filter.income">Income</option>
+                  <option value="expense" data-i18n="filter.expense">Expense</option>
+                </select>
+                <select id="filterCategory"><option value="" data-i18n="filter.allCategories">All categories</option></select>
+              </div>
+            </div>
+            <div id="txnList" class="txn-list"></div>
+          </div>
+        </section>
+
+        <!-- BUDGETS -->
+        <section class="view" data-view="budgets">
+          <div class="card">
+            <div class="card-head">
+              <h3 data-i18n="card.monthlyBudgets">Monthly budgets</h3>
+              <button id="saveBudgets" class="btn btn-primary" data-i18n="action.saveBudgets">Save budgets</button>
+            </div>
+            <p class="muted" data-i18n="budgets.hint">Set a monthly spending limit per expense category. Progress reflects the selected month.</p>
+            <div id="budgetList" class="budget-list"></div>
+          </div>
+        </section>
+
+        <!-- CATEGORIES -->
+        <section class="view" data-view="categories">
+          <div class="grid-2">
+            <div class="card">
+              <h3 data-i18n="card.addCategory">Add category</h3>
+              <form id="categoryForm" class="form">
+                <label><span data-i18n="label.name">Name</span> <input type="text" name="name" required data-i18n-ph="ph.catName" placeholder="e.g. Subscriptions" /></label>
+                <label><span data-i18n="label.type">Type</span>
+                  <select name="type">
+                    <option value="expense" data-i18n="opt.expense">Expense</option>
+                    <option value="income" data-i18n="opt.income">Income</option>
+                  </select>
+                </label>
+                <div class="form-row">
+                  <label><span data-i18n="label.icon">Icon</span> <input type="text" name="icon" maxlength="2" placeholder="📦" /></label>
+                  <label><span data-i18n="label.color">Color</span> <input type="color" name="color" value="#6366f1" /></label>
+                </div>
+                <button class="btn btn-primary" type="submit" data-i18n="action.addCategory">Add category</button>
+              </form>
+            </div>
+            <div class="card">
+              <h3 data-i18n="card.yourCategories">Your categories</h3>
+              <div id="categoryList" class="category-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="view" data-view="settings">
+          <div class="card">
+            <h3 data-i18n="card.settings">Settings</h3>
+            <form id="settingsForm" class="form">
+              <label><span data-i18n="label.budgetName">Budget name</span> <input type="text" name="name" data-i18n-ph="ph.budgetName" placeholder="My Budget" /></label>
+              <div class="form-row">
+                <label><span data-i18n="label.currencyCode">Currency code</span> <input type="text" name="currency" maxlength="4" placeholder="USD" /></label>
+                <label><span data-i18n="label.symbol">Symbol</span> <input type="text" name="currencySymbol" maxlength="3" placeholder="$" /></label>
+              </div>
+              <label><span data-i18n="label.language">Language</span> <select class="lang-select" aria-label="Language"></select></label>
+              <button class="btn btn-primary" type="submit" data-i18n="action.saveSettings">Save settings</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3 data-i18n="card.data">Data</h3>
+            <p class="muted" data-i18n="settings.dataHint">Download a JSON backup of all your data.</p>
+            <a class="btn btn-ghost" href="/api/export" data-i18n="action.export">⬇ Export backup</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Transaction modal -->
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle" data-i18n="modal.add">Add transaction</h3>
+        <button class="icon-btn" id="modalClose">✕</button>
+      </div>
+      <form id="txnForm" class="form">
+        <input type="hidden" name="id" />
+        <div class="seg">
+          <label class="seg-opt"><input type="radio" name="type" value="expense" checked /><span data-i18n="opt.expense">Expense</span></label>
+          <label class="seg-opt"><input type="radio" name="type" value="income" /><span data-i18n="opt.income">Income</span></label>
+        </div>
+        <label><span data-i18n="label.amount">Amount</span>
+          <input type="number" name="amount" step="0.01" min="0" required placeholder="0.00" />
+        </label>
+        <label><span data-i18n="label.category">Category</span>
+          <select name="categoryId" required></select>
+        </label>
+        <label><span data-i18n="label.date">Date</span>
+          <input type="date" name="date" required />
+        </label>
+        <label><span data-i18n="label.note">Note</span>
+          <input type="text" name="note" maxlength="280" data-i18n-ph="ph.optional" placeholder="Optional" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="modalCancel" data-i18n="action.cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" data-i18n="action.save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "koinclick",
+  "version": "1.0.0",
+  "description": "KoinCLICK — a full-stack personal budget manager web app",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android",
+    "android:apk": "cd android && gradlew.bat assembleDebug"
+  },
+  "keywords": [
+    "budget",
+    "finance",
+    "money",
+    "expense-tracker",
+    "koinclick"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/cli": "^6.2.1",
+    "@capacitor/core": "^6.2.1",
+    "express": "^4.19.2"
+  }
+}
