@@ -15,6 +15,22 @@
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
+:root[data-theme="sunset"] {
+  --bg: #20131a;
+  --bg-soft: #2b1b24;
+  --panel: #35222c;
+  --panel-2: #422934;
+  --border: #5a3842;
+  --text: #fff4f0;
+  --muted: #f3c7b3;
+  --primary: #ff8a3d;
+  --primary-600: #e76f3f;
+  --income: #ff8a3d;
+  --expense: #ff5d8f;
+  --danger: #ff6b6b;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {

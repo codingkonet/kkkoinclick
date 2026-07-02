@@ -272,6 +272,10 @@ function renderSettings() {
   f.name.value = state.settings.name || '';
   f.currency.value = state.settings.currency || '';
   f.currencySymbol.value = state.settings.currencySymbol || '';
+  if (window.KOINCLICK_THEME) {
+    const select = document.getElementById('themeSelect');
+    if (select) select.value = window.KOINCLICK_THEME.getCurrentTheme();
+  }
 }
 
 /* -------------------------------- Modal ---------------------------------- */
@@ -316,6 +320,17 @@ function refreshCategoryFilters() {
   const sel = $('#filterCategory');
   sel.innerHTML = `<option value="">${tr('filter.allCategories')}</option>` +
     state.categories.map((c) => `<option value="${c.id}">${c.icon || ''} ${escapeHtml(c.name)}</option>`).join('');
+}
+
+function attachThemeSelector() {
+  const select = document.getElementById('themeSelect');
+  if (!select) return;
+  select.addEventListener('change', (e) => {
+    if (window.KOINCLICK_THEME) {
+      window.KOINCLICK_THEME.applyTheme(e.target.value);
+      toast('Theme updated');
+    }
+  });
 }
 
 /* ------------------------------- Events ---------------------------------- */
